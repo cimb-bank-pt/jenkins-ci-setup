@@ -27,11 +27,18 @@ secret() {
   echo "     $1 created"
 }
 
-# reader <secret> <account>: the account may read this one secret.
+# reader <secret> <account>: the account may read this one secret. A new account takes a few
+# seconds to appear in IAM, so try again for up to a minute.
 reader() {
-  gcloud secrets add-iam-policy-binding "$1" "${G[@]}" --member="serviceAccount:$2" \
-    --role=roles/secretmanager.secretAccessor >/dev/null
-  echo "     ${2%@*} may read $1"
+  local _
+  for _ in 1 2 3 4 5 6; do
+    if gcloud secrets add-iam-policy-binding "$1" "${G[@]}" --member="serviceAccount:$2" \
+         --role=roles/secretmanager.secretAccessor >/dev/null 2>&1; then
+      echo "     ${2%@*} may read $1"; return
+    fi
+    sleep 10
+  done
+  echo "could not let $2 read $1" >&2; exit 1
 }
 
 # agent_vm <name> <account> <ip>: same shape as the build and deploy agents.

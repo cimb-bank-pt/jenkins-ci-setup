@@ -132,13 +132,13 @@ def create_app(config: Config, http: httpx.AsyncClient | None = None) -> Starlet
             jenkins=results,
         )
 
-    async def healthz(_: Request) -> JSONResponse:
+    async def health(_: Request) -> JSONResponse:  # not /healthz: Cloud Run reserves it
         return JSONResponse({"status": "ok"})
 
     return Starlette(
         routes=[
             Route("/github", github, methods=["POST"]),
-            Route("/healthz", healthz, methods=["GET"]),
+            Route("/health", health, methods=["GET"]),
         ]
     )
 

@@ -28,13 +28,13 @@ People open the Jenkins UI through IAP:
 |---|---|
 | `webhook-relay/relay.py`, `routes.json` | the relay (Starlette) and which jobs each repository starts |
 | `webhook-relay/tests/` | signature, routing, ping, unknown repo, Jenkins down, body limit |
-| `jenkins/Dockerfile`, `plugins.txt` | controller image: Jenkins 2.580.3 LTS (JDK 17) + plugins |
+| `jenkins/Dockerfile`, `plugins.txt` | controller image: Jenkins 2.580.3 LTS (JDK 21) + plugins |
 | `jenkins/casc/jenkins.yaml` | configuration as code: admin user, no anonymous access, 4 SSH agents, credentials `github-token` + `agent-ssh`, library `shared-library` |
 | `jenkins/casc/jobs.groovy` | the 5 pipeline jobs (Job DSL), each reading its Jenkinsfile from GitHub |
 | `scripts/cloud-setup.sh` | laptop: secrets, relay account + Cloud Run service, the 2 new agent VMs |
 | `scripts/install.sh` | laptop: copies the setup to the VMs over IAP and runs the two scripts below |
 | `scripts/server-setup.sh` | on the server: secrets from Secret Manager, agent key, known_hosts, image build, controller start |
-| `scripts/agent-setup.sh` | on an agent: java, git, uv, yq, jq (+ docker, pack / terraform by role), user `jenkins` |
+| `scripts/agent-setup.sh` | on an agent: Temurin Java 21, git, uv, yq, jq (+ docker, pack / terraform by role), user `jenkins` |
 | `scripts/github-webhooks.sh` | laptop: one webhook per repository (URL `<relay>/github`, the shared secret) |
 
 ## Jobs and webhooks

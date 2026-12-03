@@ -4,7 +4,7 @@
 #
 #   sudo bash agent-setup.sh build|deploy|iac '<controller public key>'
 #
-#   build   ct-build        git, java, docker, pack, uv, yq, jq, gcloud
+#   build   ct-build        git, java 21, docker, pack, uv, yq, jq, gcloud
 #   deploy  ct-deploy-stg / ct-deploy-prod   git, java, uv, yq, jq, gcloud
 #   iac     ct-iac          git, java, uv, terraform, gcloud
 # Every download is checked against a pinned SHA-256.
@@ -15,6 +15,7 @@ ROLE="${1:-}"; PUBKEY="${2:-}"
   || { echo "usage: sudo bash agent-setup.sh build|deploy|iac '<ssh-ed25519 public key>'" >&2; exit 1; }
 CONTROLLER_IP=10.60.0.2
 
+JAVA_VERSION=21.0.13.1+2; JAVA_SHA=18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0
 UV_VERSION=0.12.12;      UV_SHA=ab9b309d4586403f024e100abaceb396616e178a553e2500c36087d180f09509
 YQ_VERSION=v4.44.3;      YQ_SHA=a2c097180dd884a8d50c956ee16a9cec070f30a7947cf4ebf87d5f36213e9ed7
 JQ_VERSION=1.7.1;        JQ_SHA=5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5
@@ -33,9 +34,17 @@ fetch() {
 log "Packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq openjdk-17-jre-headless git curl ca-certificates unzip >/dev/null
+apt-get install -y -qq git curl ca-certificates unzip >/dev/null
 [[ "${ROLE}" != build ]] || apt-get install -y -qq docker.io >/dev/null
 command -v gcloud >/dev/null || { echo "gcloud is missing (Debian GCE images have it)" >&2; exit 1; }
+
+# Jenkins 2.580 agents need Java 21; Debian 12 has only 17, so: Eclipse Temurin 21 (JRE).
+log "Java ${JAVA_VERSION} (Temurin JRE)"
+java_file="OpenJDK21U-jre_x64_linux_hotspot_${JAVA_VERSION/+/_}.tar.gz"
+fetch "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-${JAVA_VERSION/+/%2B}/${java_file}" "${JAVA_SHA}" jre.tgz
+rm -rf /opt/java/temurin-21 && mkdir -p /opt/java/temurin-21
+tar -xzf "${tmp}/jre.tgz" -C /opt/java/temurin-21 --strip-components=1
+ln -sf /opt/java/temurin-21/bin/java /usr/local/bin/java
 
 if [[ "${ROLE}" != iac ]]; then
   log "yq ${YQ_VERSION}, jq ${JQ_VERSION}"

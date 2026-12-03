@@ -131,3 +131,8 @@ def test_short_secret_is_refused_at_start():
 def test_signature_helper():
     assert signature_ok(SECRET, b"x", sign(b"x"))
     assert not signature_ok(SECRET, b"x", None)
+
+
+def test_health_answers_on_a_path_cloud_run_does_not_reserve():
+    app = create_app(Config(SECRET, "http://j", ROUTES), FakeJenkins().client)
+    assert TestClient(app).get("/health").json() == {"status": "ok"}
