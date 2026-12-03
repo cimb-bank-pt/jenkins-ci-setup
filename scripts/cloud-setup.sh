@@ -9,6 +9,8 @@
 #   3 relay    account ci-webhook-relay (reads only the webhook secret) and Cloud Run service
 #              cimb-ci-webhook-relay: public URL, Direct VPC egress into cimb-ci-vpc
 #   4 agents   cimb-ci-agent-iac (ct-iac, 10.60.0.5), cimb-ci-agent-deploy-prod (ct-deploy-prod, 10.60.0.6)
+#   5 logs     log view athena-keyjob (only the LiteLLM key job's logs); ct-iac may read that
+#              view and no other log, so the Terraform job can show the key job's lines
 set -euo pipefail
 
 PROJECT=devx-cimb-ct-poc; REGION=asia-southeast2; ZONE=asia-southeast2-a
@@ -86,3 +88,16 @@ echo "     GitHub webhook URL: ${URL}/github"
 log "4 Agent VMs"
 agent_vm cimb-ci-agent-iac ct-iac 10.60.0.5
 agent_vm cimb-ci-agent-deploy-prod ct-deploy-prod 10.60.0.6
+
+log "5 Key job logs for the Terraform agent"
+# The _Default sink of this project writes to the regional bucket ct-default, not to _Default.
+VIEW="projects/${PROJECT}/locations/${REGION}/buckets/ct-default/views/athena-keyjob"
+gcloud logging views describe athena-keyjob --bucket=ct-default --location="${REGION}" "${G[@]}" >/dev/null 2>&1 \
+  || gcloud logging views create athena-keyjob --bucket=ct-default --location="${REGION}" "${G[@]}" \
+       --description="Logs of the LiteLLM key job only (read by ct-iac)" \
+       --log-filter='resource.type="cloud_run_job" AND resource.labels.job_name="athena-litellm-keyjob"' >/dev/null
+gcloud projects add-iam-policy-binding "${PROJECT}" "${G[@]}" \
+  --member="serviceAccount:ct-iac@${PROJECT}.iam.gserviceaccount.com" --role=roles/logging.viewAccessor \
+  --condition="expression=resource.name == \"${VIEW}\",title=athena-keyjob-view-only-region" >/dev/null
+echo "     ct-iac may read the log view athena-keyjob (and no other log)"
+
