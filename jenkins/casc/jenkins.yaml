@@ -120,7 +120,7 @@ unclassified:
             libraryPath: "shared-library/"
             scm:
               git:
-                remote: "https://github.com/rdxtremeity-1/jenkins-ai-platform.git"
+                remote: "https://github.com/cimb-bank-pt/jenkins-ai-platform.git"
                 credentialsId: "github-token"
 
 jobs:

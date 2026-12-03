@@ -13,7 +13,7 @@ from relay import Config, create_app, load_routes, signature_ok
 
 SECRET = b"s" * 32
 ROUTES = load_routes(Path(__file__).parent.parent / "routes.json")
-PUSH = {"ref": "refs/tags/1.2.0-dev", "repository": {"full_name": "rdxtremeity-1/Greeter-Agent"}}
+PUSH = {"ref": "refs/tags/1.2.0-dev", "repository": {"full_name": "cimb-bank-pt/Greeter-Agent"}}
 
 
 class FakeJenkins:
@@ -99,7 +99,7 @@ def test_body_without_repository_is_a_bad_request():
 
 
 def test_jenkins_refusal_or_outage_is_502():
-    payload = {"repository": {"full_name": "rdxtremeity-1/cloudrun-athena-dev"}}
+    payload = {"repository": {"full_name": "cimb-bank-pt/cloudrun-athena-dev"}}
     response = post(FakeJenkins(status=404), payload)
     assert response.status_code == 502
     assert response.json()["jenkins"] == {"cloudrun-deploy-dev": 404}
@@ -115,11 +115,11 @@ def test_large_body_is_refused():
 
 def test_routes_cover_every_pipeline_repository():
     assert set(ROUTES) == {
-        "rdxtremeity-1/greeter-agent",
-        "rdxtremeity-1/ofin-agent",
-        "rdxtremeity-1/cloudrun-athena-dev",
-        "rdxtremeity-1/cloudrun-athena-prod",
-        "rdxtremeity-1/aix-terraform-agents",
+        "cimb-bank-pt/greeter-agent",
+        "cimb-bank-pt/ofin-agent",
+        "cimb-bank-pt/cloudrun-athena-dev",
+        "cimb-bank-pt/cloudrun-athena-prod",
+        "cimb-bank-pt/aix-terraform-agents",
     }
 
 

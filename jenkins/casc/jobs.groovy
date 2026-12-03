@@ -1,7 +1,7 @@
 // The pipeline jobs (Job DSL). Each job reads its Jenkinsfile from GitHub (branch main).
 // The Jenkinsfile itself sets the parameters and the webhook trigger (properties()), and the
 // webhook relay calls each job by its name (token=<job name>).
-def github = 'https://github.com/rdxtremeity-1'
+def github = 'https://github.com/cimb-bank-pt'
 def jobs = [
     [name: 'cloudrun-service-build-dev', repo: 'jenkins-ai-platform', script: 'Jenkinsfile-cloudrun-service-build',
      text: 'DEV build: tag X.Y.Z-dev on an app repo -> commit check -> image -> build report -> image PR on cloudrun-athena-dev.'],
