@@ -1,0 +1,14 @@
+{
+  "_comment": "GitHub repository -> the Jenkins jobs that its webhook starts. Only this file decides the job and the values (the signature covers the body, not the URL).",
+  "rdxtremeity-1/greeter-agent": [
+    {"job": "cloudrun-service-build-dev", "query": {"appName": "aix-agent-greeter2"}},
+    {"job": "cloudrun-service-build-prod", "query": {"appName": "aix-agent-greeter2"}}
+  ],
+  "rdxtremeity-1/ofin-agent": [
+    {"job": "cloudrun-service-build-dev", "query": {"appName": "aix-agent-financial-advisor"}},
+    {"job": "cloudrun-service-build-prod", "query": {"appName": "aix-agent-financial-advisor"}}
+  ],
+  "rdxtremeity-1/cloudrun-athena-dev": [{"job": "cloudrun-deploy-dev"}],
+  "rdxtremeity-1/cloudrun-athena-prod": [{"job": "cloudrun-deploy-prod"}],
+  "rdxtremeity-1/aix-terraform-agents": [{"job": "terraform-agents"}]
+}

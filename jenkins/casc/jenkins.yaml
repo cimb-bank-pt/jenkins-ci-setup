@@ -1,0 +1,127 @@
+# Jenkins configuration as code (JCasC). The controller reads every *.yaml in this folder at
+# start (CASC_JENKINS_CONFIG). Secrets come from files in /run/secrets (server-setup.sh writes
+# them from Secret Manager): jenkins-admin-password, github-token, agent-ssh-key.
+jenkins:
+  systemMessage: "CIMB Control Tower copy of the bank's Jenkins. Configured as code: jenkins-ci-setup/jenkins/casc. Changes made in the UI are lost at the next restart."
+  numExecutors: 0          # the controller runs no builds; the agents do
+  mode: EXCLUSIVE
+  slaveAgentPort: -1       # no inbound agents: the controller connects to the agents over SSH
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          name: "Jenkins admin"
+          password: "${jenkins-admin-password}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  # One agent per Google service account: a build cannot deploy, a deploy cannot build.
+  nodes:
+    - permanent:
+        name: "cimb-ci-agent-build"
+        nodeDescription: "Build agent. Runs as ct-build: build, push, ask Control Tower (commit check, build report)."
+        labelString: "athena-aiplatform-nonprod"
+        remoteFS: "/home/jenkins/agent"
+        numExecutors: 1
+        mode: EXCLUSIVE
+        retentionStrategy: "always"
+        launcher:
+          ssh:
+            host: "10.60.0.3"
+            port: 22
+            credentialsId: "agent-ssh"
+            launchTimeoutSeconds: 60
+            maxNumRetries: 3
+            retryWaitTime: 15
+            sshHostKeyVerificationStrategy: "knownHostsFileKeyVerificationStrategy"
+    - permanent:
+        name: "cimb-ci-agent-deploy"
+        nodeDescription: "Deploy agent (testing). Runs as ct-deploy-stg: read IAM, deploy to Cloud Run, Control Tower gate."
+        labelString: "athena-deploy-nonprod"
+        remoteFS: "/home/jenkins/agent"
+        numExecutors: 1
+        mode: EXCLUSIVE
+        retentionStrategy: "always"
+        launcher:
+          ssh:
+            host: "10.60.0.4"
+            port: 22
+            credentialsId: "agent-ssh"
+            launchTimeoutSeconds: 60
+            maxNumRetries: 3
+            retryWaitTime: 15
+            sshHostKeyVerificationStrategy: "knownHostsFileKeyVerificationStrategy"
+    - permanent:
+        name: "cimb-ci-agent-iac"
+        nodeDescription: "Terraform agent. Runs as ct-iac: agent accounts, roles, key secrets, LiteLLM key job, environment records."
+        labelString: "athena-iac-nonprod"
+        remoteFS: "/home/jenkins/agent"
+        numExecutors: 1
+        mode: EXCLUSIVE
+        retentionStrategy: "always"
+        launcher:
+          ssh:
+            host: "10.60.0.5"
+            port: 22
+            credentialsId: "agent-ssh"
+            launchTimeoutSeconds: 60
+            maxNumRetries: 3
+            retryWaitTime: 15
+            sshHostKeyVerificationStrategy: "knownHostsFileKeyVerificationStrategy"
+    - permanent:
+        name: "cimb-ci-agent-deploy-prod"
+        nodeDescription: "Deploy agent (production). Runs as ct-deploy-prod: 0% candidate, traffic switch after Control Tower allows it."
+        labelString: "athena-deploy-prod"
+        remoteFS: "/home/jenkins/agent"
+        numExecutors: 1
+        mode: EXCLUSIVE
+        retentionStrategy: "always"
+        launcher:
+          ssh:
+            host: "10.60.0.6"
+            port: 22
+            credentialsId: "agent-ssh"
+            launchTimeoutSeconds: 60
+            maxNumRetries: 3
+            retryWaitTime: 15
+            sshHostKeyVerificationStrategy: "knownHostsFileKeyVerificationStrategy"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "github-token"
+              username: "x-access-token"
+              password: "${github-token}"
+              description: "GitHub token: read repos, push branches, open PRs, commit statuses, [skip ci] identity commits"
+          - basicSSHUserPrivateKey:
+              scope: SYSTEM
+              id: "agent-ssh"
+              username: "jenkins"
+              description: "Controller to agents (SSH). The public key is in /home/jenkins/.ssh/authorized_keys on each agent."
+              privateKeySource:
+                directEntry:
+                  privateKey: "${agent-ssh-key}"
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"   # opened through an IAP tunnel to cimb-ci-server
+  globalLibraries:
+    libraries:
+      - name: "shared-library"
+        defaultVersion: "main"
+        implicit: false
+        allowVersionOverride: false   # a pipeline cannot pick another library version
+        retriever:
+          modernSCM:
+            libraryPath: "shared-library/"
+            scm:
+              git:
+                remote: "https://github.com/rdxtremeity-1/jenkins-ai-platform.git"
+                credentialsId: "github-token"
+
+jobs:
+  - file: "${JOBS_DSL_FILE:-/usr/share/jenkins/casc/jobs.groovy}"

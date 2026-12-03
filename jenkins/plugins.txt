@@ -1,0 +1,10 @@
+# Plugins of the controller (names only; plugins.lock.txt pins the tested versions).
+configuration-as-code
+job-dsl
+workflow-aggregator
+git
+generic-webhook-trigger
+pipeline-utility-steps
+credentials-binding
+ws-cleanup
+ssh-slaves
